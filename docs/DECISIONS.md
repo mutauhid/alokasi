@@ -278,6 +278,8 @@ D84 (18 Desember 2026) — Pengguna meminta kalender pop-up mobile pada branch y
 
 D85 (18 Desember 2026) — Pengguna meminta kalender F04/F08 yang sama di desktop. Kalender D84 kini membuka dialog tengah pada desktop dan panel bawah pada mobile. Dialog desktop menggantikan input tanggal serta panel rentang terpisah D83. Filter satu sisi tetap tersedia melalui pilihan Hingga atau Sejak setelah memilih tanggal pertama.
 
+D86 (18 Desember 2026) — Pengguna meminta ringkasan F04/F08 mengikuti rentang yang dipilih. Ini menggantikan pilihan implementasi D82/D84 yang mempertahankan ringkasan satu hari saat rentang aktif. Daftar dan ringkasan menggunakan batas tanggal yang sama, termasuk untuk Sejak dan Hingga. Pencarian dan paging tetap hanya memengaruhi daftar.
+
 ## Protokol revisi
 
 Tambahkan baris keputusan baru dengan sumber dan tanggal, tandai keputusan lama yang digantikan, lalu perbarui dokumen terdampak. Perubahan pengguna tidak memerlukan konfirmasi ulang hanya karena baseline sebelumnya berbeda. Keputusan implementasi yang reversibel dapat dicatat sebagai default; jangan mengubahnya menjadi kutipan pengguna.

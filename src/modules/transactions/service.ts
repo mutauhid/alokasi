@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/server/db/client";
+import { toDatabaseDate } from "@/modules/finance/domain";
 import { FinanceDomainError } from "@/modules/finance/errors";
 import {
   deliverPendingBudgetAlerts,
@@ -183,26 +184,33 @@ const transactionListInclude = {
   },
 } as const;
 
+type HistoryDates = Pick<TransactionPagination, "dateFrom" | "dateTo">;
+
+function transactionHistoryWhere(
+  workspaceId: string,
+  { dateFrom, dateTo }: HistoryDates,
+): Prisma.TransactionWhereInput {
+  return {
+    workspaceId,
+    deletedAt: null,
+    ...(dateFrom || dateTo
+      ? {
+          transactionDate: {
+            ...(dateFrom ? { gte: toDatabaseDate(dateFrom) } : {}),
+            ...(dateTo ? { lte: toDatabaseDate(dateTo) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 export async function listTransactionPage(
   workspaceId: string,
   pagination: TransactionPagination,
 ) {
   const db = getDatabase();
   const where: Prisma.TransactionWhereInput = {
-    workspaceId,
-    deletedAt: null,
-    ...(pagination.dateFrom || pagination.dateTo
-      ? {
-          transactionDate: {
-            ...(pagination.dateFrom
-              ? { gte: new Date(`${pagination.dateFrom}T00:00:00.000Z`) }
-              : {}),
-            ...(pagination.dateTo
-              ? { lte: new Date(`${pagination.dateTo}T00:00:00.000Z`) }
-              : {}),
-          },
-        }
-      : {}),
+    ...transactionHistoryWhere(workspaceId, pagination),
     ...(pagination.search
       ? {
           OR: [
@@ -237,17 +245,13 @@ export async function listTransactionPage(
   return { ...meta, items };
 }
 
-export async function getTransactionDaySummary(
+export async function getTransactionHistorySummary(
   workspaceId: string,
-  date: string,
+  dates: HistoryDates,
 ) {
   const rows = await getDatabase().transaction.groupBy({
     by: ["type"],
-    where: {
-      workspaceId,
-      deletedAt: null,
-      transactionDate: new Date(`${date}T00:00:00.000Z`),
-    },
+    where: transactionHistoryWhere(workspaceId, dates),
     _sum: { amount: true },
     _count: { _all: true },
   });

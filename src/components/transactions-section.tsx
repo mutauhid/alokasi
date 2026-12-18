@@ -13,7 +13,7 @@ import {
 import { listActiveAccountOptions } from "@/modules/accounts/service";
 import { listActiveCategoryOptions } from "@/modules/categories/service";
 import {
-  getTransactionDaySummary,
+  getTransactionHistorySummary,
   listRecentTransactionsForSuggestions,
   listTransactionPage,
 } from "@/modules/transactions/service";
@@ -91,6 +91,16 @@ function displayDate(date: Date) {
   }).format(date);
 }
 
+function historyDateLabel({ dateFrom, dateTo }: TransactionPagination) {
+  if (!dateFrom && !dateTo) return "Seluruh riwayat";
+  if (!dateFrom) return `Hingga ${displayDate(new Date(dateTo))}`;
+  if (!dateTo) return `Sejak ${displayDate(new Date(dateFrom))}`;
+  const start = displayDate(new Date(dateFrom));
+  return dateFrom === dateTo
+    ? start
+    : `${start} – ${displayDate(new Date(dateTo))}`;
+}
+
 export async function TransactionsSection({
   access,
   today,
@@ -136,14 +146,14 @@ export async function TransactionsSection({
     accounts,
     categories,
     transactionPage,
-    daySummary,
+    summary,
     suggestionSource,
     activeReceiptDraft,
   ] = await Promise.all([
     listActiveAccountOptions(access.workspaceId),
     listActiveCategoryOptions(access.workspaceId),
     listTransactionPage(access.workspaceId, pagination),
-    getTransactionDaySummary(access.workspaceId, selectedDate),
+    getTransactionHistorySummary(access.workspaceId, pagination),
     listRecentTransactionsForSuggestions(access.workspaceId),
     access.role !== "viewer"
       ? getActiveReceiptDraft({ ...access, today })
@@ -157,6 +167,7 @@ export async function TransactionsSection({
   const hasRangeFilter =
     pagination.dateFrom !== selectedDate || pagination.dateTo !== selectedDate;
   const hasFilters = hasSearch || !isToday || hasRangeFilter;
+  const dateLabel = historyDateLabel(pagination);
 
   return (
     <div className="transactions-v2 space-y-4 sm:space-y-5">
@@ -227,22 +238,19 @@ export async function TransactionsSection({
         />
       )}
       <section
-        aria-labelledby="transaction-day-summary-title"
-        className="transactions-v2-day-summary rounded-2xl border bg-card p-4 sm:p-5"
+        aria-labelledby="transaction-summary-title"
+        className="rounded-2xl border bg-card p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div aria-live="polite" aria-atomic="true">
             <h2
-              id="transaction-day-summary-title"
+              id="transaction-summary-title"
               className="font-semibold tracking-[-0.02em]"
             >
-              Ringkasan harian
+              {hasRangeFilter ? "Ringkasan periode" : "Ringkasan harian"}
             </h2>
             {hasRangeFilter && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {displayDate(selectedDateValue)}
-                {isToday ? " · Hari ini" : ""}
-              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{dateLabel}</p>
             )}
           </div>
           <div className="flex w-full items-center gap-2 lg:w-auto">
@@ -288,6 +296,7 @@ export async function TransactionsSection({
               workspaceId={access.workspaceId}
               today={todayDate}
               selectedDate={selectedDate}
+              dateLabel={dateLabel}
               pagination={pagination}
             />
             {canGoForward ? (
@@ -338,7 +347,7 @@ export async function TransactionsSection({
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums text-primary sm:text-base">
               <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words">
-                <SensitiveAmount>{rupiah(daySummary.income)}</SensitiveAmount>
+                <SensitiveAmount>{rupiah(summary.income)}</SensitiveAmount>
               </span>
             </p>
           </div>
@@ -349,7 +358,7 @@ export async function TransactionsSection({
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums text-destructive sm:text-base">
               <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words">
-                <SensitiveAmount>{rupiah(daySummary.expense)}</SensitiveAmount>
+                <SensitiveAmount>{rupiah(summary.expense)}</SensitiveAmount>
               </span>
             </p>
           </div>
@@ -363,7 +372,7 @@ export async function TransactionsSection({
                 aria-hidden="true"
               />
               <span className="min-w-0 break-words">
-                <SensitiveAmount>{rupiah(daySummary.transfer)}</SensitiveAmount>
+                <SensitiveAmount>{rupiah(summary.transfer)}</SensitiveAmount>
               </span>
             </p>
           </div>
@@ -372,7 +381,7 @@ export async function TransactionsSection({
               Transaksi tercatat
             </p>
             <p className="mt-1 text-sm font-semibold tabular-nums sm:text-base">
-              {daySummary.count}
+              {summary.count}
               <span className="ml-1 font-normal text-muted-foreground">
                 transaksi
               </span>
@@ -380,9 +389,8 @@ export async function TransactionsSection({
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {hasRangeFilter
-            ? "Rentang tanggal hanya berlaku untuk daftar riwayat. Ringkasan tetap untuk satu hari."
-            : "Ringkasan mencakup semua transaksi pada tanggal terpilih, termasuk yang tidak tampil di daftar."}{" "}
+          {hasSearch &&
+            "Ringkasan mencakup semua transaksi dalam periode ini, termasuk yang tidak cocok dengan pencarian. "}
           Transfer internal tidak dihitung sebagai pemasukan atau pengeluaran.
         </p>
       </section>
@@ -395,10 +403,7 @@ export async function TransactionsSection({
               </CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
                 {transactionPage.totalCount} transaksi
-                {hasSearch ? " sesuai pencarian" : ""} ·{" "}
-                {hasRangeFilter
-                  ? `${pagination.dateFrom ? displayDate(new Date(pagination.dateFrom)) : "Awal"} – ${pagination.dateTo ? displayDate(new Date(pagination.dateTo)) : "Hari ini"}`
-                  : displayDate(selectedDateValue)}
+                {hasSearch ? " sesuai pencarian" : ""} · {dateLabel}
               </p>
             </div>
           </div>

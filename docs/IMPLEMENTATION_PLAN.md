@@ -472,7 +472,7 @@ F11 transaksi berulang diaktifkan melalui D33, F15 rekonsiliasi melalui D37, dan
 ## Tahap 56 — riwayat transaksi harian, 29 November 2026
 
 - Tampilan utama Riwayat memakai hari ini menurut zona waktu workspace; kalender memilih satu tanggal dan daftar transaksi mengikuti tanggal tersebut.
-- Ringkasan pemasukan, pengeluaran, transfer internal, dan jumlah transaksi dihitung server-side dari transaksi aktif workspace pada tanggal terpilih, terpisah dari paging dan pencarian.
+- D86 — Ringkasan pemasukan, pengeluaran, transfer internal, dan jumlah transaksi dihitung di server dari transaksi aktif workspace dengan batas tanggal yang sama seperti daftar, untuk satu hari maupun rentang. Paging dan pencarian hanya berlaku pada daftar.
 - Filter rentang tanggal tetap tersedia sebagai opsi lanjutan. Tidak ada perubahan schema, saldo, agregat keuangan lain, mutasi transaksi, maupun otorisasi.
 - Arahan lanjutan pengguna: pertahankan filter rentang dengan presentasi panel yang lebih jelas; sediakan panah hari sebelumnya/berikutnya dan nonaktifkan panah maju pada hari ini.
 - 18 Desember 2026 — Kalender desktop dan mobile di `feat/transaction-daily-history` memakai satu pilihan untuk hari atau dua pilihan untuk rentang lintas bulan. Dialog desktop juga mendukung batas satu sisi. Data pengeluaran per tanggal dimuat saat kalender dibuka melalui GET privat dengan validasi akses workspace. Verifikasi interaksi di browser masih terbuka.

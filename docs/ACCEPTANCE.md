@@ -128,8 +128,8 @@ Ini spesifikasi pengujian, bukan laporan tes yang sudah lulus. Pilih skenario re
 | DAY-01 | Buka Transaksi tanpa parameter tanggal | Kalender dan daftar memakai tanggal hari ini menurut zona waktu workspace |
 | DAY-02 | Pilih tanggal historis melalui kalender | Daftar hanya berisi transaksi aktif pada tanggal kalender tersebut |
 | DAY-03 | Lihat ringkasan harian | Pemasukan, pengeluaran, transfer internal, dan hitungan cocok dengan seluruh transaksi aktif pada tanggal terpilih |
-| DAY-04 | Aktifkan pencarian atau ubah paging | Ringkasan harian tetap mencakup seluruh transaksi tanggal tersebut dan tidak berubah karena filter daftar |
-| DAY-05 | Gunakan filter rentang tanggal lanjutan | Daftar memakai batas tanggal inklusif; ringkasan tetap menunjukkan tanggal pada pemilih utama |
+| DAY-04 | Aktifkan pencarian atau ubah paging | Ringkasan tetap mencakup seluruh transaksi pada hari atau rentang yang dipilih |
+| DAY-05 | Pilih 4 Desember kemudian rentang 12–18 Desember | Ringkasan periode dan daftar mencakup 12 sampai 18 Desember, termasuk kedua batas. Keempat angka tidak mencakup 4 Desember atau transaksi yang dihapus |
 | DAY-06 | Tidak ada transaksi pada tanggal terpilih | Ringkasan bernilai nol dan empty state mengarahkan pengguna memilih tanggal lain |
 | DAY-07 | Tekan panah kiri atau kanan | Tanggal berpindah tepat satu hari, daftar/ringkasan ikut berubah, dan paging kembali ke halaman pertama |
 | DAY-08 | Tanggal terpilih adalah hari ini | Panah kanan nonaktif agar pengguna tidak membuka tanggal masa depan |
@@ -138,7 +138,7 @@ Ini spesifikasi pengujian, bukan laporan tes yang sudah lulus. Pilih skenario re
 | DAY-11 | Aktifkan privasi lalu buka kalender | Nominal, intensitas warna, dan informasi pengeluaran tertinggi tersembunyi termasuk dari label aksesibel |
 | DAY-12 | Batalkan pilihan pertama atau data kalender gagal dimuat | Batal mempertahankan filter sebelumnya. Saat agregat gagal dimuat, tanggal masih bisa dipilih dan tersedia aksi coba lagi |
 | DAY-13 | Buka kalender desktop memakai keyboard | Dialog tampil di tengah. Tab masuk ke kalender, tombol panah memindahkan fokus dalam bulan, Enter memilih tanggal, dan Escape menutup dialog tanpa menerapkan pilihan yang belum lengkap |
-| DAY-14 | Pilih satu tanggal pada mode Rentang di desktop lalu pilih Hingga atau Sejak | Daftar memakai batas akhir atau awal inklusif. Hapus rentang mempertahankan tanggal harian dan kata pencarian |
+| DAY-14 | Pilih satu tanggal pada mode Rentang di desktop lalu pilih Hingga atau Sejak | Daftar dan ringkasan memakai batas akhir atau awal inklusif. Hapus rentang mengembalikan ringkasan harian dan mempertahankan kata pencarian |
 
 ## F11 — transaksi berulang
 

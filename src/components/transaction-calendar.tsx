@@ -29,6 +29,7 @@ type CalendarProps = {
   workspaceId: string;
   today: string;
   selectedDate: string;
+  dateLabel: string;
   pagination: TransactionPagination;
 };
 
@@ -265,6 +266,7 @@ export function TransactionCalendar({
   workspaceId,
   today,
   selectedDate,
+  dateLabel,
   pagination,
 }: CalendarProps) {
   const router = useRouter();
@@ -275,9 +277,6 @@ export function TransactionCalendar({
   const [range, setRange] = useState(hasRange);
   const [start, setStart] = useState("");
   const [month, setMonth] = useState(selectedDate.slice(0, 7));
-  const label = hasRange
-    ? `${dateFrom ? shortDate.format(new Date(dateFrom)) : "Awal"} – ${dateTo ? shortDate.format(new Date(dateTo)) : "Hari ini"}`
-    : shortDate.format(new Date(selectedDate));
 
   function apply(from: string, to = from) {
     const href = transactionPageHref(workspaceId, 1, pageSize, {
@@ -318,7 +317,7 @@ export function TransactionCalendar({
           variant="outline"
           aria-disabled={pending}
           aria-busy={pending}
-          aria-label={`Buka kalender transaksi, ${label}`}
+          aria-label={`Buka kalender transaksi, ${dateLabel}`}
           className="h-auto min-h-11 min-w-0 flex-1 rounded-xl border-primary/30 bg-primary/5 px-2 text-primary dark:bg-primary/10 lg:min-w-56 lg:flex-none lg:justify-between lg:px-4"
         >
           {pending ? (
@@ -334,7 +333,7 @@ export function TransactionCalendar({
             ) : (
               selectedDate === today && "Hari ini · "
             )}
-            {label}
+            {dateLabel}
           </span>
           <ChevronDown aria-hidden="true" />
         </Button>
