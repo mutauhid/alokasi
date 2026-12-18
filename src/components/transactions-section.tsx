@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import {
-  CalendarDays,
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   ReceiptText,
@@ -11,6 +13,7 @@ import {
 import { listActiveAccountOptions } from "@/modules/accounts/service";
 import { listActiveCategoryOptions } from "@/modules/categories/service";
 import {
+  getTransactionHistorySummary,
   listRecentTransactionsForSuggestions,
   listTransactionPage,
 } from "@/modules/transactions/service";
@@ -25,7 +28,11 @@ import { TransactionViewTabs } from "@/components/transaction-view-tabs";
 import { Button } from "@/components/ui/button";
 import type { WorkspaceAccess } from "@/modules/workspaces/service";
 import { buildTransactionSuggestions } from "@/modules/transactions/suggestions";
-import type { TransactionPagination } from "@/modules/transactions/pagination";
+import {
+  transactionPageHref,
+  type TransactionPagination,
+} from "@/modules/transactions/pagination";
+import { TransactionCalendar } from "@/components/transaction-calendar";
 import { TransactionPageSizeControl } from "@/components/transaction-page-size-control";
 import { TransactionCategoryIcon } from "@/components/transaction-category-icon";
 import { AutomationGuideDialog } from "@/components/automation-guide-dialog";
@@ -84,30 +91,14 @@ function displayDate(date: Date) {
   }).format(date);
 }
 
-function localToday(timeZone: string) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-function transactionPageHref(
-  workspaceId: string,
-  page: number,
-  pageSize: number,
-  filters: Pick<TransactionPagination, "search" | "dateFrom" | "dateTo">,
-) {
-  const query = new URLSearchParams({
-    workspaceId,
-    page: page.toString(),
-    pageSize: pageSize.toString(),
-  });
-  if (filters.search) query.set("search", filters.search);
-  if (filters.dateFrom) query.set("from", filters.dateFrom);
-  if (filters.dateTo) query.set("to", filters.dateTo);
-  return `/transactions?${query.toString()}`;
+function historyDateLabel({ dateFrom, dateTo }: TransactionPagination) {
+  if (!dateFrom && !dateTo) return "Seluruh riwayat";
+  if (!dateFrom) return `Hingga ${displayDate(new Date(dateTo))}`;
+  if (!dateTo) return `Sejak ${displayDate(new Date(dateFrom))}`;
+  const start = displayDate(new Date(dateFrom));
+  return dateFrom === dateTo
+    ? start
+    : `${start} – ${displayDate(new Date(dateTo))}`;
 }
 
 export async function TransactionsSection({
@@ -140,16 +131,29 @@ export async function TransactionsSection({
     );
   }
 
+  const todayDate = dateValue(today);
+  const selectedDate = pagination.selectedDate || todayDate;
+  const selectedDateValue = new Date(`${selectedDate}T00:00:00.000Z`);
+  const previousDate = dateValue(
+    new Date(selectedDateValue.getTime() - 24 * 60 * 60 * 1000),
+  );
+  const nextDate = dateValue(
+    new Date(selectedDateValue.getTime() + 24 * 60 * 60 * 1000),
+  );
+  const canGoForward = selectedDate < todayDate;
+
   const [
     accounts,
     categories,
     transactionPage,
+    summary,
     suggestionSource,
     activeReceiptDraft,
   ] = await Promise.all([
     listActiveAccountOptions(access.workspaceId),
     listActiveCategoryOptions(access.workspaceId),
     listTransactionPage(access.workspaceId, pagination),
+    getTransactionHistorySummary(access.workspaceId, pagination),
     listRecentTransactionsForSuggestions(access.workspaceId),
     access.role !== "viewer"
       ? getActiveReceiptDraft({ ...access, today })
@@ -158,9 +162,12 @@ export async function TransactionsSection({
   const transactions = transactionPage.items;
   const suggestions = buildTransactionSuggestions(suggestionSource);
   const status = error ?? success;
-  const hasFilters = Boolean(
-    pagination.search || pagination.dateFrom || pagination.dateTo,
-  );
+  const hasSearch = Boolean(pagination.search);
+  const isToday = selectedDate === todayDate;
+  const hasRangeFilter =
+    pagination.dateFrom !== selectedDate || pagination.dateTo !== selectedDate;
+  const hasFilters = hasSearch || !isToday || hasRangeFilter;
+  const dateLabel = historyDateLabel(pagination);
 
   return (
     <div className="transactions-v2 space-y-4 sm:space-y-5">
@@ -205,7 +212,7 @@ export async function TransactionsSection({
               accounts={accounts}
               categories={categories}
               idempotencyKey={randomUUID()}
-              defaultDate={localToday(access.timezone)}
+              defaultDate={todayDate}
               suggestions={suggestions}
               defaultOpen={openCreateTransaction}
               timeZone={access.timezone}
@@ -230,6 +237,163 @@ export async function TransactionsSection({
           }
         />
       )}
+      <section
+        aria-labelledby="transaction-summary-title"
+        className="rounded-2xl border bg-card p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div aria-live="polite" aria-atomic="true">
+            <h2
+              id="transaction-summary-title"
+              className="font-semibold tracking-[-0.02em]"
+            >
+              {hasRangeFilter ? "Ringkasan periode" : "Ringkasan harian"}
+            </h2>
+            {hasRangeFilter && (
+              <p className="mt-1 text-sm text-muted-foreground">{dateLabel}</p>
+            )}
+          </div>
+          <div className="flex w-full items-center gap-2 lg:w-auto">
+            {selectedDate === "0001-01-01" ? (
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-11 rounded-xl"
+                disabled
+                aria-label="Tanggal sebelumnya tidak tersedia"
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                className="size-11 rounded-xl"
+              >
+                <Link
+                  scroll={false}
+                  href={transactionPageHref(
+                    access.workspaceId,
+                    1,
+                    transactionPage.pageSize,
+                    {
+                      search: pagination.search,
+                      selectedDate: previousDate,
+                      dateFrom: previousDate,
+                      dateTo: previousDate,
+                    },
+                  )}
+                  aria-label="Lihat transaksi satu hari sebelumnya"
+                  title="Hari sebelumnya"
+                >
+                  <ChevronLeft aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
+            <TransactionCalendar
+              key={access.workspaceId}
+              workspaceId={access.workspaceId}
+              today={todayDate}
+              selectedDate={selectedDate}
+              dateLabel={dateLabel}
+              pagination={pagination}
+            />
+            {canGoForward ? (
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                className="size-11 rounded-xl"
+              >
+                <Link
+                  scroll={false}
+                  href={transactionPageHref(
+                    access.workspaceId,
+                    1,
+                    transactionPage.pageSize,
+                    {
+                      search: pagination.search,
+                      selectedDate: nextDate,
+                      dateFrom: nextDate,
+                      dateTo: nextDate,
+                    },
+                  )}
+                  aria-label="Lihat transaksi satu hari berikutnya"
+                  title="Hari berikutnya"
+                >
+                  <ChevronRight aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-11 rounded-xl"
+                disabled
+                aria-label="Tanggal berikutnya belum tersedia"
+                title="Tanggal berikutnya belum tersedia"
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="min-w-0 rounded-xl border bg-muted/20 p-3 sm:p-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              Pemasukan
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums text-primary sm:text-base">
+              <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                <SensitiveAmount>{rupiah(summary.income)}</SensitiveAmount>
+              </span>
+            </p>
+          </div>
+          <div className="min-w-0 rounded-xl border bg-muted/20 p-3 sm:p-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              Pengeluaran
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums text-destructive sm:text-base">
+              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                <SensitiveAmount>{rupiah(summary.expense)}</SensitiveAmount>
+              </span>
+            </p>
+          </div>
+          <div className="min-w-0 rounded-xl border bg-muted/20 p-3 sm:p-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              Transfer internal
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums sm:text-base">
+              <ArrowLeftRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 break-words">
+                <SensitiveAmount>{rupiah(summary.transfer)}</SensitiveAmount>
+              </span>
+            </p>
+          </div>
+          <div className="min-w-0 rounded-xl border bg-muted/20 p-3 sm:p-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              Transaksi tercatat
+            </p>
+            <p className="mt-1 text-sm font-semibold tabular-nums sm:text-base">
+              {summary.count}
+              <span className="ml-1 font-normal text-muted-foreground">
+                transaksi
+              </span>
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {hasSearch &&
+            "Ringkasan mencakup semua transaksi dalam periode ini, termasuk yang tidak cocok dengan pencarian. "}
+          Transfer internal tidak dihitung sebagai pemasukan atau pengeluaran.
+        </p>
+      </section>
       <Card className="transactions-v2-card gap-0 overflow-hidden rounded-2xl py-0 shadow-none">
         <CardHeader className="border-b p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -239,15 +403,15 @@ export async function TransactionsSection({
               </CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
                 {transactionPage.totalCount} transaksi
-                {hasFilters ? " sesuai filter" : ""} · terbaru berdasarkan
-                tanggal
+                {hasSearch ? " sesuai pencarian" : ""} · {dateLabel}
               </p>
             </div>
           </div>
           <form
             action="/transactions"
             method="get"
-            className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(15rem,1fr)_minmax(9.5rem,0.45fr)_minmax(9.5rem,0.45fr)_auto] lg:items-end"
+            key={`${access.workspaceId}-${selectedDate}-${pagination.search}-${pagination.dateFrom}-${pagination.dateTo}`}
+            className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
           >
             <input
               type="hidden"
@@ -260,7 +424,7 @@ export async function TransactionsSection({
               name="pageSize"
               value={transactionPage.pageSize}
             />
-            <label className="min-w-0 text-xs font-medium text-muted-foreground sm:col-span-2 lg:col-span-1">
+            <label className="min-w-0 text-xs font-medium text-muted-foreground">
               <span>Cari transaksi berdasarkan judul atau kategori</span>
               <span className="relative mt-1.5 block">
                 <Search
@@ -277,46 +441,45 @@ export async function TransactionsSection({
                 />
               </span>
             </label>
-            <label className="text-xs font-medium text-muted-foreground">
-              Dari tanggal
-              <span className="relative mt-1.5 block">
-                <CalendarDays
-                  className="pointer-events-none absolute left-3 top-3 size-4"
-                  aria-hidden="true"
-                />
-                <input
-                  type="date"
-                  name="from"
-                  defaultValue={pagination.dateFrom}
-                  max={pagination.dateTo || undefined}
-                  className="min-h-11 w-full rounded-xl border bg-background py-2 pl-9 pr-3 text-sm text-foreground shadow-xs transition-colors focus:border-primary"
-                />
-              </span>
-            </label>
-            <label className="text-xs font-medium text-muted-foreground">
-              Sampai tanggal
-              <span className="relative mt-1.5 block">
-                <CalendarDays
-                  className="pointer-events-none absolute left-3 top-3 size-4"
-                  aria-hidden="true"
-                />
-                <input
-                  type="date"
-                  name="to"
-                  defaultValue={pagination.dateTo}
-                  min={pagination.dateFrom || undefined}
-                  className="min-h-11 w-full rounded-xl border bg-background py-2 pl-9 pr-3 text-sm text-foreground shadow-xs transition-colors focus:border-primary"
-                />
-              </span>
-            </label>
-            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end">
+            <input type="hidden" name="date" value={selectedDate} />
+            {hasRangeFilter && (
+              <>
+                <input type="hidden" name="from" value={pagination.dateFrom} />
+                <input type="hidden" name="to" value={pagination.dateTo} />
+              </>
+            )}
+            <div className="flex flex-wrap gap-2 lg:justify-end">
               <Button
                 type="submit"
                 variant="outline"
                 className="min-h-11 flex-1 rounded-xl lg:flex-none"
               >
-                Terapkan
+                Cari
               </Button>
+              {hasRangeFilter && (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="hidden min-h-11 rounded-xl lg:inline-flex"
+                >
+                  <Link
+                    scroll={false}
+                    href={transactionPageHref(
+                      access.workspaceId,
+                      1,
+                      pagination.pageSize,
+                      {
+                        selectedDate,
+                        dateFrom: selectedDate,
+                        dateTo: selectedDate,
+                        search: pagination.search,
+                      },
+                    )}
+                  >
+                    Hapus rentang
+                  </Link>
+                </Button>
+              )}
               {hasFilters && (
                 <Button
                   asChild
@@ -328,7 +491,12 @@ export async function TransactionsSection({
                       access.workspaceId,
                       1,
                       transactionPage.pageSize,
-                      { search: "", dateFrom: "", dateTo: "" },
+                      {
+                        search: "",
+                        selectedDate: todayDate,
+                        dateFrom: todayDate,
+                        dateTo: todayDate,
+                      },
                     )}
                   >
                     <X aria-hidden="true" />
@@ -347,14 +515,18 @@ export async function TransactionsSection({
                 aria-hidden="true"
               />
               <p className="font-medium">
-                {hasFilters
+                {hasSearch
                   ? "Transaksi tidak ditemukan"
-                  : "Belum ada transaksi"}
+                  : hasRangeFilter
+                    ? "Tidak ada transaksi pada rentang tanggal ini"
+                    : "Belum ada transaksi pada tanggal ini"}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {hasFilters
-                  ? "Tidak ada transaksi yang cocok dengan pencarian atau rentang tanggal tersebut."
-                  : "Transaksi pertama akan muncul di sini setelah disimpan."}
+                {hasSearch
+                  ? "Tidak ada transaksi yang cocok dengan pencarian dan filter tanggal."
+                  : hasRangeFilter
+                    ? "Ubah rentang tanggal untuk melihat riwayat transaksi lain."
+                    : "Pilih tanggal lain melalui kalender untuk melihat riwayat transaksi."}
               </p>
             </div>
           ) : (
@@ -431,7 +603,7 @@ export async function TransactionsSection({
                             compact
                             accounts={accounts}
                             categories={categories}
-                            defaultDate={localToday(access.timezone)}
+                            defaultDate={todayDate}
                             timeZone={access.timezone}
                             initial={{
                               id: transaction.id,
@@ -541,6 +713,7 @@ export async function TransactionsSection({
               search={pagination.search}
               dateFrom={pagination.dateFrom}
               dateTo={pagination.dateTo}
+              selectedDate={selectedDate}
             />
 
             <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -121,6 +121,25 @@ Ini spesifikasi pengujian, bukan laporan tes yang sudah lulus. Pilih skenario re
 | PAGE-08 | Pindah halaman atau ukuran saat pencarian aktif | Parameter pencarian dipertahankan, halaman ukuran baru mulai dari 1, dan sumber saran tetap tidak terfilter |
 | PAGE-09 | Judul sangat pendek/panjang pada lebar mobile | Ikon, isi, nominal, dan tindakan konsisten; teks membungkus tanpa scroll horizontal |
 
+## F08 — riwayat transaksi harian
+
+| ID | Skenario | Hasil wajib |
+|---|---|---|
+| DAY-01 | Buka Transaksi tanpa parameter tanggal | Kalender dan daftar memakai tanggal hari ini menurut zona waktu workspace |
+| DAY-02 | Pilih tanggal historis melalui kalender | Daftar hanya berisi transaksi aktif pada tanggal kalender tersebut |
+| DAY-03 | Lihat ringkasan harian | Pemasukan, pengeluaran, transfer internal, dan hitungan cocok dengan seluruh transaksi aktif pada tanggal terpilih |
+| DAY-04 | Aktifkan pencarian atau ubah paging | Ringkasan tetap mencakup seluruh transaksi pada hari atau rentang yang dipilih |
+| DAY-05 | Pilih 4 Desember kemudian rentang 12–18 Desember | Ringkasan periode dan daftar mencakup 12 sampai 18 Desember, termasuk kedua batas. Keempat angka tidak mencakup 4 Desember atau transaksi yang dihapus |
+| DAY-06 | Tidak ada transaksi pada tanggal terpilih | Ringkasan bernilai nol dan empty state mengarahkan pengguna memilih tanggal lain |
+| DAY-07 | Tekan panah kiri atau kanan | Tanggal berpindah tepat satu hari, daftar/ringkasan ikut berubah, dan paging kembali ke halaman pertama |
+| DAY-08 | Tanggal terpilih adalah hari ini | Panah kanan nonaktif agar pengguna tidak membuka tanggal masa depan |
+| DAY-09 | Buka kalender desktop atau mobile dalam mode Harian | Pilih satu tanggal untuk menutup kalender dan membuka riwayat serta ringkasan hari itu |
+| DAY-10 | Pilih dua tanggal lintas bulan dalam urutan terbalik | Ketukan pertama belum mengubah daftar. Ketukan kedua menerapkan rentang inklusif yang diurutkan, mempertahankan ruang, pencarian, dan ukuran halaman |
+| DAY-11 | Aktifkan privasi lalu buka kalender | Nominal, intensitas warna, dan informasi pengeluaran tertinggi tersembunyi termasuk dari label aksesibel |
+| DAY-12 | Batalkan pilihan pertama atau data kalender gagal dimuat | Batal mempertahankan filter sebelumnya. Saat agregat gagal dimuat, tanggal masih bisa dipilih dan tersedia aksi coba lagi |
+| DAY-13 | Buka kalender desktop memakai keyboard | Dialog tampil di tengah. Tab masuk ke kalender, tombol panah memindahkan fokus dalam bulan, Enter memilih tanggal, dan Escape menutup dialog tanpa menerapkan pilihan yang belum lengkap |
+| DAY-14 | Pilih satu tanggal pada mode Rentang di desktop lalu pilih Hingga atau Sejak | Daftar dan ringkasan memakai batas akhir atau awal inklusif. Hapus rentang mengembalikan ringkasan harian dan mempertahankan kata pencarian |
+
 ## F11 — transaksi berulang
 
 | ID | Skenario | Hasil wajib |

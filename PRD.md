@@ -1,7 +1,7 @@
 # PRD — Aplikasi Manajemen Keuangan & Budgeting
 
-**Versi:** 1.5 — paging riwayat transaksi
-**Diperbarui:** 7 Oktober 2026
+**Versi:** 2.0 — riwayat transaksi harian
+**Diperbarui:** 18 Desember 2026
 **Status:** Arah produk dan mockup diterima; status implementasi serta keputusan terbuka dilacak di [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) dan [DECISIONS.md](docs/DECISIONS.md)  
 **Nama produk sementara:** Alokasi
 
@@ -151,6 +151,7 @@ F12, F13, dan F16 tetap P1 kandidat. F11 diaktifkan pada 29 September 2026 setel
 - Transaksi masa depan ditolak pada MVP; gunakan tanggal hari ini atau sebelumnya, minimal tanggal mulai akun.
 - Daftar transaksi mendukung filter periode, akun, kategori, jenis, serta pencarian. Halaman Riwayat memiliki pencarian server-side khusus judul atau nama kategori.
 - Riwayat pada halaman Transaksi memakai paging server-side dengan pilihan 5, 10, 20, 30, 50, atau 100 baris per halaman; default 10. Pilihan langsung diterapkan tanpa tombol tambahan, sedangkan halaman dan ukuran halaman disimpan pada URL.
+- Riwayat Transaksi membuka tanggal hari ini menurut zona waktu ruang, menyediakan pemilih kalender serta tombol panah kiri/kanan untuk berpindah satu hari, dan menampilkan ringkasan pemasukan, pengeluaran, transfer internal, serta jumlah transaksi untuk hari atau rentang yang dipilih. Di desktop dan mobile, kalender pop-up menampilkan pengeluaran per hari. Pilih satu tanggal untuk riwayat harian atau dua tanggal untuk rentang inklusif. Desktop juga mendukung rentang dengan satu batas tanggal. Seluruh pilihan tanggal berlaku untuk daftar dan ringkasan.
 - Pengguna dapat mengubah dan menghapus transaksi dengan konfirmasi; perubahan langsung memperbarui seluruh agregat.
 - Kategori yang telah dipakai dapat diarsipkan, tetapi transaksi historis tetap memiliki referensi kategori tersebut.
 - Owner dapat menambahkan kategori pemasukan/pengeluaran di Pengaturan → Kategori dan melalui “Tambah kategori” pada form transaksi. Nama kosong atau duplikat setelah normalisasi dalam ruang dan jenis yang sama ditolak.
@@ -536,6 +537,8 @@ Jangan memasukkan semua kandidat ke rilis pertama. Prioritaskan bukti kebutuhan 
 **Definisi selesai MVP:** semua P0 memiliki alur UI yang dapat digunakan, acceptance criteria terpenuhi, angka finansial konsisten, ruang pribadi dan bersama terisolasi, peran anggota ditegakkan, ekspor dan penghapusan data berfungsi, pemulihan backup telah diuji, serta kebijakan retensi dan penghapusan telah ditetapkan.
 
 ## 17. Riwayat revisi
+
+- 2.0 — 29 November 2026: halaman Transaksi menampilkan riwayat harian dengan tanggal hari ini sebagai default, kalender untuk memilih tanggal historis, dan ringkasan harian berbasis transaksi aktual; filter rentang lama tetap tersedia.
 
 - 1.9 — 1 November 2026: F17 mendapat peningkatan presentasi Anggota & Akses V2 untuk ruang pribadi, dialog buat ruang, ringkasan shared workspace, daftar anggota responsif, serta drawer pengelolaan Owner. Role, invitation link manual, permission, lifecycle ruang, dan isolasi workspace existing tidak berubah.
 

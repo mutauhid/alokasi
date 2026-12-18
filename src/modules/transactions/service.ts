@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/server/db/client";
+import { toDatabaseDate } from "@/modules/finance/domain";
 import { FinanceDomainError } from "@/modules/finance/errors";
 import {
   deliverPendingBudgetAlerts,
@@ -183,26 +184,33 @@ const transactionListInclude = {
   },
 } as const;
 
+type HistoryDates = Pick<TransactionPagination, "dateFrom" | "dateTo">;
+
+function transactionHistoryWhere(
+  workspaceId: string,
+  { dateFrom, dateTo }: HistoryDates,
+): Prisma.TransactionWhereInput {
+  return {
+    workspaceId,
+    deletedAt: null,
+    ...(dateFrom || dateTo
+      ? {
+          transactionDate: {
+            ...(dateFrom ? { gte: toDatabaseDate(dateFrom) } : {}),
+            ...(dateTo ? { lte: toDatabaseDate(dateTo) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 export async function listTransactionPage(
   workspaceId: string,
   pagination: TransactionPagination,
 ) {
   const db = getDatabase();
   const where: Prisma.TransactionWhereInput = {
-    workspaceId,
-    deletedAt: null,
-    ...(pagination.dateFrom || pagination.dateTo
-      ? {
-          transactionDate: {
-            ...(pagination.dateFrom
-              ? { gte: new Date(`${pagination.dateFrom}T00:00:00.000Z`) }
-              : {}),
-            ...(pagination.dateTo
-              ? { lte: new Date(`${pagination.dateTo}T00:00:00.000Z`) }
-              : {}),
-          },
-        }
-      : {}),
+    ...transactionHistoryWhere(workspaceId, pagination),
     ...(pagination.search
       ? {
           OR: [
@@ -235,6 +243,55 @@ export async function listTransactionPage(
   });
 
   return { ...meta, items };
+}
+
+export async function getTransactionHistorySummary(
+  workspaceId: string,
+  dates: HistoryDates,
+) {
+  const rows = await getDatabase().transaction.groupBy({
+    by: ["type"],
+    where: transactionHistoryWhere(workspaceId, dates),
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+  const summary = {
+    count: 0,
+    income: 0n,
+    expense: 0n,
+    transfer: 0n,
+  };
+
+  for (const row of rows) {
+    summary.count += row._count._all;
+    if (row.type === "income") summary.income = row._sum.amount ?? 0n;
+    if (row.type === "expense") summary.expense = row._sum.amount ?? 0n;
+    if (row.type === "transfer") summary.transfer = row._sum.amount ?? 0n;
+  }
+
+  return summary;
+}
+
+export async function getCalendarExpenses(workspaceId: string, month: string) {
+  const start = new Date(`${month}-01T00:00:00.000Z`);
+  const end = new Date(start);
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  const days = await getDatabase().transaction.groupBy({
+    by: ["transactionDate"],
+    where: {
+      workspaceId,
+      deletedAt: null,
+      type: "expense",
+      transactionDate: { gte: start, lt: end },
+    },
+    _sum: { amount: true },
+  });
+  return Object.fromEntries(
+    days.map((day) => [
+      day.transactionDate.toISOString().slice(0, 10),
+      (day._sum.amount ?? 0n).toString(),
+    ]),
+  );
 }
 
 export function listRecentTransactionsForSuggestions(workspaceId: string) {
