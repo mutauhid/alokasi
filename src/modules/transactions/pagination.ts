@@ -6,6 +6,7 @@ export type TransactionPagination = {
   page: number;
   pageSize: TransactionPageSize;
   search: string;
+  selectedDate?: string;
   dateFrom: string;
   dateTo: string;
 };
@@ -14,6 +15,7 @@ type PaginationQuery = {
   page?: string | string[];
   pageSize?: string | string[];
   search?: string | string[];
+  date?: string | string[];
   from?: string | string[];
   to?: string | string[];
 };
@@ -23,7 +25,7 @@ function singleValue(value: string | string[] | undefined) {
 }
 
 function validDateValue(value: string | undefined) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return "";
+  if (!value || !/^(?!0000)\d{4}-\d{2}-\d{2}$/u.test(value)) return "";
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.valueOf()) &&
     date.toISOString().slice(0, 10) === value
@@ -33,6 +35,7 @@ function validDateValue(value: string | undefined) {
 
 export function parseTransactionPagination(
   query: PaginationQuery,
+  defaultDate?: string,
 ): TransactionPagination {
   const rawPage = singleValue(query.page);
   const parsedPage =
@@ -49,10 +52,52 @@ export function parseTransactionPagination(
     .trim()
     .replace(/\s+/gu, " ")
     .slice(0, 100);
-  const dateFrom = validDateValue(singleValue(query.from));
-  const dateTo = validDateValue(singleValue(query.to));
+  const today = validDateValue(defaultDate);
+  const date = validDateValue(singleValue(query.date));
+  const selectedDate = date && (!today || date <= today) ? date : today;
+  const from = validDateValue(singleValue(query.from));
+  const to = validDateValue(singleValue(query.to));
+  const hasRange =
+    (from || to) &&
+    !(from && to && from > to) &&
+    !(today && (from > today || to > today)) &&
+    (!query.from || from) &&
+    (!query.to || to);
 
-  return { page, pageSize, search, dateFrom, dateTo };
+  return {
+    page,
+    pageSize,
+    search,
+    ...(selectedDate ? { selectedDate } : {}),
+    dateFrom: hasRange ? from : selectedDate,
+    dateTo: hasRange ? to : selectedDate,
+  };
+}
+
+export function transactionPageHref(
+  workspaceId: string,
+  page: number,
+  pageSize: number,
+  filters: Pick<
+    TransactionPagination,
+    "search" | "selectedDate" | "dateFrom" | "dateTo"
+  >,
+) {
+  const query = new URLSearchParams({
+    workspaceId,
+    page: page.toString(),
+    pageSize: pageSize.toString(),
+  });
+  if (filters.search) query.set("search", filters.search);
+  if (filters.selectedDate) query.set("date", filters.selectedDate);
+  if (
+    filters.dateFrom !== filters.selectedDate ||
+    filters.dateTo !== filters.selectedDate
+  ) {
+    if (filters.dateFrom) query.set("from", filters.dateFrom);
+    if (filters.dateTo) query.set("to", filters.dateTo);
+  }
+  return `/transactions?${query.toString()}`;
 }
 
 export function buildTransactionPageMeta(

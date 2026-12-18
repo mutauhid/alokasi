@@ -117,6 +117,9 @@ Warna merupakan baseline, bukan pengecualian terhadap aksesibilitas. Verifikasi 
 
 ## Paging riwayat transaksi
 
+- Riwayat Transaksi berfokus pada satu hari. Hari ini menurut zona waktu ruang menjadi default, kalender memilih tanggal lain, dan tombol panah kiri/kanan berpindah sehari. Panah maju nonaktif pada hari ini. Ringkasan harian menampilkan pemasukan, pengeluaran, transfer internal, dan jumlah transaksi. Pencarian dan paging hanya memengaruhi daftar.
+- Tombol di antara panah membuka kalender sebagai dialog tengah di desktop atau panel bawah di mobile. Pilihan Harian dan Rentang memakai kalender yang sama. Kalender dimulai Senin, mendukung perpindahan bulan, dan menandai hari ini serta pilihan secara terpisah. Intensitas warna mint menunjukkan besar pengeluaran relatif terhadap pengeluaran harian tertinggi pada bulan yang terlihat. Mode privasi menyembunyikan nominal, gradasi nilai, legenda, dan informasi puncak. Di desktop, pilihan Hingga dan Sejak dapat digunakan setelah tanggal pertama dipilih.
+
 - Riwayat menampilkan 10 transaksi per halaman secara default dan menyediakan pilihan 5, 10, 20, 30, 50, atau 100.
 - Kontrol menampilkan rentang baris, jumlah total, posisi halaman, serta tombol Sebelumnya/Berikutnya. Tombol yang tidak memiliki tujuan dibuat nonaktif.
 - Mengubah pilihan ukuran langsung menerapkan paging tanpa tombol tambahan dan kembali ke halaman pertama. Workspace, halaman, dan ukuran halaman dipertahankan pada URL agar refresh serta navigasi browser konsisten.

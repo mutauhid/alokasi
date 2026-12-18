@@ -12,6 +12,8 @@ Status: diperbarui 7 Oktober 2026. Kebutuhan eksplisit dan default kerja dibedak
 - Tanggal masa depan atau sebelum tanggal mulai akun ditolak sesuai PRD. OCR tunduk pada validasi yang sama.
 - Retry submit dengan idempotency key sama dan payload sama mengembalikan transaksi yang sama. Payload berbeda dengan key sama ditolak. Scope key mencakup workspace dan pembuat.
 - Riwayat transaksi selalu dibatasi workspace aktif dan `deleted_at IS NULL`, diurutkan deterministik menurut tanggal transaksi, waktu pembuatan, lalu ID terbaru. Paging memakai `page` dan `pageSize` pada URL; ukuran yang sah hanya 5, 10, 20, 30, 50, atau 100 dan default 10.
+- Riwayat halaman Transaksi secara default hanya menampilkan hari ini berdasarkan zona waktu workspace. Pemilih tanggal memakai tanggal kalender eksplisit; ringkasan hari mencakup seluruh transaksi aktif pada tanggal tersebut dan terpisah dari pencarian/paging. Filter rentang tetap dapat digunakan sebagai opsi lanjutan. Transfer internal diringkas terpisah dari pemasukan dan pengeluaran.
+- Kalender riwayat menjumlahkan hanya transaksi pengeluaran aktif per tanggal transaksi dalam satu bulan kalender di ruang yang diizinkan. Pencarian dan paging tidak memengaruhi nilai tersebut. Dua tanggal terpilih menjadi rentang inklusif dari yang lebih awal ke yang lebih akhir.
 - Hitungan total dan pengambilan halaman dilakukan di server/database. Nomor halaman yang melampaui halaman terakhir dijepit ke halaman terakhir; nilai query tidak valid kembali ke halaman 1 dan ukuran 10.
 
 ### Lifecycle ruang bersama

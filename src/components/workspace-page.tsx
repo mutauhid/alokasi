@@ -22,6 +22,7 @@ export type WorkspaceSearchParams = Promise<{
   success?: string | string[];
   from?: string | string[];
   to?: string | string[];
+  date?: string | string[];
   type?: string | string[];
   accountId?: string | string[];
   categoryId?: string | string[];
@@ -272,7 +273,7 @@ export async function WorkspacePage({
               : undefined
           }
           transactionView={transactionView}
-          transactionPagination={parseTransactionPagination(query)}
+          transactionPagination={parseTransactionPagination(query, todayValue)}
           openCreateTransaction={query.create === "1"}
           openReceiptScan={query.scan === "1"}
           settingsView={typeof query.view === "string" ? query.view : undefined}

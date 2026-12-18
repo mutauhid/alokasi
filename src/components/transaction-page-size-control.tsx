@@ -10,12 +10,14 @@ export function TransactionPageSizeControl({
   workspaceId,
   pageSize,
   search,
+  selectedDate,
   dateFrom,
   dateTo,
 }: {
   workspaceId: string;
   pageSize: TransactionPageSize;
   search: string;
+  selectedDate: string;
   dateFrom: string;
   dateTo: string;
 }) {
@@ -28,8 +30,13 @@ export function TransactionPageSizeControl({
       <input type="hidden" name="workspaceId" value={workspaceId} />
       <input type="hidden" name="page" value="1" />
       {search && <input type="hidden" name="search" value={search} />}
-      {dateFrom && <input type="hidden" name="from" value={dateFrom} />}
-      {dateTo && <input type="hidden" name="to" value={dateTo} />}
+      <input type="hidden" name="date" value={selectedDate} />
+      {dateFrom === selectedDate && dateTo === selectedDate ? null : (
+        <>
+          {dateFrom && <input type="hidden" name="from" value={dateFrom} />}
+          {dateTo && <input type="hidden" name="to" value={dateTo} />}
+        </>
+      )}
       <label htmlFor="transaction-page-size">Tampilkan</label>
       <AppSelect
         id="transaction-page-size"

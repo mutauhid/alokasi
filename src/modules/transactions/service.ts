@@ -237,6 +237,59 @@ export async function listTransactionPage(
   return { ...meta, items };
 }
 
+export async function getTransactionDaySummary(
+  workspaceId: string,
+  date: string,
+) {
+  const rows = await getDatabase().transaction.groupBy({
+    by: ["type"],
+    where: {
+      workspaceId,
+      deletedAt: null,
+      transactionDate: new Date(`${date}T00:00:00.000Z`),
+    },
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+  const summary = {
+    count: 0,
+    income: 0n,
+    expense: 0n,
+    transfer: 0n,
+  };
+
+  for (const row of rows) {
+    summary.count += row._count._all;
+    if (row.type === "income") summary.income = row._sum.amount ?? 0n;
+    if (row.type === "expense") summary.expense = row._sum.amount ?? 0n;
+    if (row.type === "transfer") summary.transfer = row._sum.amount ?? 0n;
+  }
+
+  return summary;
+}
+
+export async function getCalendarExpenses(workspaceId: string, month: string) {
+  const start = new Date(`${month}-01T00:00:00.000Z`);
+  const end = new Date(start);
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  const days = await getDatabase().transaction.groupBy({
+    by: ["transactionDate"],
+    where: {
+      workspaceId,
+      deletedAt: null,
+      type: "expense",
+      transactionDate: { gte: start, lt: end },
+    },
+    _sum: { amount: true },
+  });
+  return Object.fromEntries(
+    days.map((day) => [
+      day.transactionDate.toISOString().slice(0, 10),
+      (day._sum.amount ?? 0n).toString(),
+    ]),
+  );
+}
+
 export function listRecentTransactionsForSuggestions(workspaceId: string) {
   return getDatabase().transaction.findMany({
     where: { workspaceId, deletedAt: null },
